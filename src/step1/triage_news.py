@@ -14,34 +14,25 @@ INPUT = DATA / "raw_news.json"
 OUTPUT = DATA / "triaged_news.json"
 CHECKPOINT = DATA / "triage_checkpoint.json"
 BATCH_SIZE = 50
+REJECT_REASONS = {"no_fact", "media_or_stats_page", "retrospective", "roundup", "no_named_subject", "intermediate_result"}
 
-PREDICATES = {
-    "winner",
-    "prize money",
-    "ranking",
-    "retirement",
-    "coach",
-    "venue",
-    "award",
-    "career titles",
-    "match result",
-}
+SYSTEM_PROMPT = """You screen tennis news headlines to build a dataset of factual updates.
+For each numbered headline, decide whether it reports a concrete, verifiable fact about the real world that is WORTHY of being recorded on Wikipedia or Wikidata, i.e. a fact that would require updating an encyclopedia article, an infobox or a knowledge graph once it happens.
+You decide yourself which kinds of facts qualify: do not limit yourself to a predefined list.
 
-SYSTEM_PROMPT = """You screen tennis news headlines.
-For each numbered headline, decide whether it states one concrete fact of these types:
-- winner: a player or team won a whole tournament (including a final won) or an award edition
-- prize money: the total prize money of a tournament edition
-- ranking: a player reaches a ranking position (e.g. world No. 1, year-end No. 1)
-- retirement: a player retires or announces a retirement date
-- coach: a player or federation appoints or separates from a coach
-- venue: a tournament moves, gets a new venue, stadium or surface
-- award: a player receives an award
-- career titles: a player reaches a number of career titles
-- match result: a player defeats another player in a match that is not the final
-Set keep to false for player profiles, ranking history pages, interviews, previews,
-opinions, schedules, tickets, and any headline without a concrete fact.
-Return only JSON: {"results": [{"id": 1, "keep": true, "predicate": "winner"}, ...]}
-with exactly one entry per headline, using the same numbers. Use predicate null when keep is false."""
+Always set keep to false, with the matching reject_reason, in these cases:
+- no_fact: interviews, quotes and reactions, previews, predictions, opinions, schedules, tickets, promotions, and facts that have not happened yet (races still in progress, announcements of what someone is "set to", "could" or "eyes" doing)
+- media_or_stats_page: the headline points to a video, photo gallery, highlights, best shots, press conference, live score or match tracker, head-to-head page, statistics page or player profile page, even if it mentions a result
+- intermediate_result: a match result that is not the final outcome of a tournament or event (group or round-robin matches, early rounds, quarter-finals, semi-finals, reaching or advancing to the final, booking a spot); only a title won or a final won counts as a result to keep
+- retrospective: the headline recalls a past event instead of reporting news (flashback, throwback, anniversary, "on this day", "years ago", history series, best-of lists, year-in-review recaps)
+- roundup: the headline gathers several unrelated facts about different players or tournaments (weekly wraps, round-ups, "X wins A, Y claims B")
+- no_named_subject: the headline does not name the specific player, team, tournament or award the fact is about
+
+If none of these cases applies and you are unsure whether the fact is worthy, keep the headline: the full article will be checked later.
+When keep is true, give fact_type: a short label in your own words (2 to 4 words) describing the kind of fact, and set reject_reason to null.
+When keep is false, set fact_type to null.
+Return only JSON: {"results": [{"id": 1, "keep": true, "fact_type": "...", "reject_reason": null}, ...]}
+with exactly one entry per headline, using the same numbers."""
 
 client = OpenAI(base_url=os.environ["EURECOM_LLM_URL"], api_key=os.environ["EURECOM_LLM_KEY"])
 MODEL = os.environ["EURECOM_LLM_MODEL"]
@@ -68,10 +59,12 @@ def ask(batch):
     if set(decisions) != set(range(1, len(batch) + 1)):
         raise ValueError("ids do not match the batch")
     for result in decisions.values():
-        if result.get("predicate"):
-            result["predicate"] = result["predicate"].replace("_", " ").lower()
-        if result["keep"] and result.get("predicate") not in PREDICATES:
-            raise ValueError(f"unknown predicate {result.get('predicate')}")
+        if not isinstance(result.get("keep"), bool):
+            raise ValueError("keep must be a boolean")
+        if result["keep"] and not str(result.get("fact_type") or "").strip():
+            raise ValueError("kept headline without fact_type")
+        if not result["keep"] and result.get("reject_reason") not in REJECT_REASONS:
+            raise ValueError(f"unknown reject_reason {result.get('reject_reason')}")
     return decisions
 
 
@@ -98,8 +91,9 @@ def main():
         done[str(index)] = [
             {
                 "id": record["id"],
-                "keep": bool(decisions[i]["keep"]),
-                "predicate": decisions[i]["predicate"] if decisions[i]["keep"] else None,
+                "keep": decisions[i]["keep"],
+                "fact_type": str(decisions[i]["fact_type"]).strip().lower() if decisions[i]["keep"] else None,
+                "reject_reason": None if decisions[i]["keep"] else decisions[i]["reject_reason"],
             }
             for i, record in enumerate(batch, start=1)
         ]
@@ -110,10 +104,20 @@ def main():
     for record in news:
         decision = by_id.get(record["id"])
         record["triage_keep"] = decision["keep"] if decision else None
-        record["triage_predicate"] = decision["predicate"] if decision else None
+        record["triage_fact_type"] = decision["fact_type"] if decision else None
+        record["triage_reject_reason"] = decision["reject_reason"] if decision else None
     OUTPUT.write_text(json.dumps(news, indent=2, ensure_ascii=False), encoding="utf-8")
-    kept = sum(1 for record in news if record["triage_keep"])
-    print(f"Kept {kept} news out of {len(by_id)} triaged ({len(news)} total)")
+    kept = [record for record in news if record["triage_keep"]]
+    print(f"Kept {len(kept)} news out of {len(by_id)} triaged ({len(news)} total)")
+    counts = {}
+    for record in kept:
+        counts[record["triage_fact_type"]] = counts.get(record["triage_fact_type"], 0) + 1
+    print("Top fact types:", sorted(counts.items(), key=lambda item: -item[1])[:20])
+    reasons = {}
+    for record in news:
+        if record["triage_keep"] is False:
+            reasons[record["triage_reject_reason"]] = reasons.get(record["triage_reject_reason"], 0) + 1
+    print("Reject reasons:", reasons)
 
 
 if __name__ == "__main__":
