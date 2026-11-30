@@ -16,9 +16,7 @@ INPUT = DATA / "articles.json"
 OUTPUT = DATA / "sentences.json"
 CHECKPOINT = DATA / "sentences_checkpoint.json"
 
-MAX_CHARS = 15000
-
-SYSTEM_PROMPT = """You are an assistant helping to extract factual updates about professional tennis from news articles. Your goal is to identify and extract the single most important fact reported in the news article provided to you. ONLY extract information that is explicitly stated in the article. DO NOT RESPOND with your own knowledge, only respond BASED on information provided in the text."""
+SYSTEM_PROMPT = """You are an assistant helping to extract temporal factual updates about professional tennis from news articles. Your goal is to identify and extract the single most important fact reported in the news article provided to you. ONLY extract information that is explicitly stated in the article. DO NOT RESPOND with your own knowledge, only respond BASED on information provided in the text."""
 
 USER_PROMPT = """NEWS TITLE: {title}
 
@@ -29,7 +27,7 @@ NEWS ARTICLE DATE: {published}
 NEWS ARTICLE CONTENT: {content}
 
 
-Your goal is to be an EXTRACTOR that identifies the single most important fact reported in the news article above that is WORTHY of being recorded on Wikipedia or Wikidata, i.e. a concrete, verifiable fact that would require updating an encyclopedia article, an infobox or a knowledge graph. You decide yourself which fact qualifies.
+Your goal is to be an EXTRACTOR that identifies the single most important temporal factual update reported in the news article above. A temporal factual update is a concrete, verifiable fact that became true at a specific date and that would require updating an encyclopedia article, an infobox, a table or a knowledge graph such as Wikidata (for example a tournament winner, a ranking position reached, a total prize money announced, a coach appointed or dismissed, a retirement, an award, a change of venue, surface or category). These are examples, not a closed list: you decide yourself which fact qualifies. Results of matches that are not finals, statistics of a single match, quotes, opinions, predictions and schedules do not qualify.
 
 Write this fact as ONE declarative English sentence that can be understood without the article:
 - use full player names (first name and last name)
@@ -37,9 +35,35 @@ Write this fact as ONE declarative English sentence that can be understood witho
 - include the exact values stated in the article (names, numbers, amounts with currency, places)
 - include the date of the event, as precise as the article allows
 
-You MUST NOT draw any inferences on your own based on the article content. If a detail is not in the article, leave it out of the sentence. If the article does not report such a fact, set sentence and fact_type to null.
+Then turn the same fact into one question-answer pair:
+- the question can be understood without the article and never mentions "the article", "the report" or "the news"
+- the question is in the past tense and contains the date, year or tournament edition, so that its answer never changes over time
+- the question does not contain the answer and is not a yes/no question
+- the answer is short and verifiable: a name, a number with its unit or currency, a place or a date
+- the answer is the same value as the object of the triple below
+
+Then write the same fact as a triple that could be stored in a table or a knowledge graph:
+- subject: the entity the fact is about (a player, a tournament edition, a tournament, an organisation)
+- relation: a short lowercase phrase in your own words (e.g. "winner", "total prize money", "ranking", "coach")
+- object: the value
+- qualifiers: extra details a knowledge graph would store with the fact (e.g. event, edition, rank, currency, point in time), or an empty object
+
+previous_value is the value this fact replaced if the article states it explicitly (e.g. the former world No. 1, the former coach, last year's prize money), otherwise null.
+
+change_type is "one_time" if the value can never change later (e.g. the winner of a past edition, a retirement) and "recurring" if it is expected to change again (e.g. a ranking, a coach, a prize money of future editions).
+
+date_basis is "article" if the event date is stated in the article content and "published" if you used the article date because the content gives no date.
+
+evidence is one sentence copied exactly from the article content that supports the answer.
+
+You MUST NOT draw any inferences on your own based on the article content. If a detail is not in the article, leave it out. If the article does not report such a fact, set every field to null except thoughts and retrospective.
 
 retrospective is true if the article recalls a past event (anniversary, flashback, "on this day", history series) instead of reporting news.
+
+Good question: "Who won the 2025 Wimbledon men's singles title?"
+Bad question: "Who won the final described in the article?" (refers to the article)
+Bad question: "Did Jannik Sinner win the 2025 Wimbledon men's singles title?" (yes/no, contains the answer)
+Bad question: "Who is the current world No. 1?" (no date, the answer changes over time)
 
 You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
 Response Format:
@@ -47,9 +71,21 @@ Response Format:
     "thoughts": "Concise justification of which fact was chosen and where it appears in the article.",
     "fact_type": "A short label in your own words (2 to 4 words) for the kind of fact, or null",
     "sentence": "The declarative sentence, or null",
+    "question": "The question, or null",
+    "answer": "The short answer, or null",
+    "subject": "The subject of the triple, or null",
+    "relation": "The relation of the triple, or null",
+    "object": "The object of the triple, or null",
+    "qualifiers": {{}},
+    "previous_value": null,
+    "change_type": "one_time, recurring, or null",
     "event_date": "Date of the event as YYYY-MM-DD, YYYY-MM or YYYY, or null",
+    "date_basis": "article, published, or null",
+    "evidence": "The supporting sentence copied from the article, or null",
     "retrospective": false
 }}"""
+
+FACT_FIELDS = ["fact_type", "sentence", "question", "answer", "subject", "relation", "object", "change_type", "event_date", "date_basis", "evidence"]
 
 client = OpenAI(base_url=os.environ["EURECOM_LLM_URL"], api_key=os.environ["EURECOM_LLM_KEY"])
 MODEL = os.environ["EURECOM_LLM_MODEL"]
@@ -67,28 +103,48 @@ def clean(value):
     return str(value).strip()
 
 
+def normalize(text):
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
 def validate(answer, record):
-    fact_type = clean(answer.get("fact_type"))
-    sentence = clean(answer.get("sentence"))
-    if fact_type is not None and sentence is None:
-        raise ValueError("fact_type without sentence")
-    if sentence is not None and fact_type is None:
-        raise ValueError("sentence without fact_type")
-    event_date = clean(answer.get("event_date"))
+    fields = {name: clean(answer.get(name)) for name in FACT_FIELDS}
+    if not isinstance(answer.get("retrospective"), bool):
+        raise ValueError("retrospective must be a boolean")
+    result = {
+        **fields,
+        "qualifiers": None,
+        "previous_value": None,
+        "evidence_found": None,
+        "retrospective": answer["retrospective"],
+        "thoughts": answer.get("thoughts"),
+    }
+    if fields["sentence"] is None:
+        return {**result, **{name: None for name in FACT_FIELDS}}
+    missing = [name for name in FACT_FIELDS if fields[name] is None and name != "event_date"]
+    if missing:
+        raise ValueError(f"missing fields {missing}")
+    event_date = fields["event_date"]
     if event_date is not None:
         if not re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", event_date):
             raise ValueError(f"bad event_date {event_date}")
         if len(event_date) == 10 and date.fromisoformat(event_date) > date.fromisoformat(record["published"]):
             raise ValueError(f"event_date {event_date} after publication {record['published']}")
-    if not isinstance(answer.get("retrospective"), bool):
-        raise ValueError("retrospective must be a boolean")
-    return {
-        "fact_type": fact_type.lower() if fact_type else None,
-        "sentence": sentence,
-        "event_date": event_date,
-        "retrospective": answer["retrospective"],
-        "thoughts": answer.get("thoughts"),
-    }
+    if fields["change_type"] not in ("one_time", "recurring"):
+        raise ValueError(f"bad change_type {fields['change_type']}")
+    if fields["date_basis"] not in ("article", "published"):
+        raise ValueError(f"bad date_basis {fields['date_basis']}")
+    if normalize(fields["answer"]) in normalize(fields["question"]):
+        raise ValueError("answer leaked in question")
+    qualifiers = answer.get("qualifiers")
+    if not isinstance(qualifiers, dict):
+        raise ValueError("qualifiers must be an object")
+    result["fact_type"] = fields["fact_type"].lower()
+    result["relation"] = fields["relation"].lower()
+    result["qualifiers"] = qualifiers
+    result["previous_value"] = clean(answer.get("previous_value"))
+    result["evidence_found"] = normalize(fields["evidence"]) in normalize(record["text"])
+    return result
 
 
 def generate(record):
@@ -96,7 +152,7 @@ def generate(record):
         title=record["title"],
         source=record["source"],
         published=record["published"],
-        content=record["text"][:MAX_CHARS],
+        content=record["text"],
     )
     response = client.chat.completions.create(
         model=MODEL,
@@ -133,6 +189,7 @@ def main():
         done[record["id"]] = result
         CHECKPOINT.write_text(json.dumps(done, ensure_ascii=False), encoding="utf-8")
         print(f"{record['id']} [{result['fact_type']}] {result['sentence']}")
+        print(f"    Q: {result['question']} -> {result['answer']}")
 
     sentences = []
     for record in articles:
@@ -152,6 +209,7 @@ def main():
     with_fact = [s for s in sentences if s["sentence"]]
     print(f"Saved {len(sentences)} entries to {OUTPUT}")
     print(f"With a sentence: {len(with_fact)} | retrospective: {sum(s['retrospective'] for s in with_fact)}")
+    print(f"Evidence found in article: {sum(bool(s['evidence_found']) for s in with_fact)}/{len(with_fact)}")
 
 
 if __name__ == "__main__":
