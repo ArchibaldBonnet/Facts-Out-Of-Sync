@@ -27,7 +27,7 @@ NEWS ARTICLE DATE: {published}
 NEWS ARTICLE CONTENT: {content}
 
 
-Your goal is to be an EXTRACTOR that identifies the single most important temporal factual update reported in the news article above. A temporal factual update is a concrete, verifiable fact that became true at a specific date and that would require updating an encyclopedia article, an infobox, a table or a knowledge graph such as Wikidata (for example a tournament winner, a ranking position reached, a total prize money announced, a coach appointed or dismissed, a retirement, an award, a change of venue, surface or category). These are examples, not a closed list: you decide yourself which fact qualifies. Results of matches that are not finals, statistics of a single match, quotes, opinions, predictions and schedules do not qualify.
+Your goal is to be an EXTRACTOR that identifies the single most important temporal factual update reported in the news article above. A temporal factual update is a concrete, verifiable fact that became true at a specific date and that would require updating an encyclopedia article, an infobox, a table or a knowledge graph such as Wikidata (for example a tournament winner, a ranking position reached, a total prize money announced, a coach appointed or dismissed, a retirement, an award, a change of venue, surface or category). These are examples, not a closed list: you decide yourself which fact qualifies. The fact must have already happened when the article was published. Results of matches that are not finals, statistics of a single match, quotes, opinions, predictions, projections, plans, schedules, entries or seedings for future events, and temporary situations such as injuries or withdrawals do not qualify. If the article reports several facts, choose only one and keep it atomic: one subject, one relation and one value. If the main news of the article, the one announced in its title, does not qualify, do not fall back on a secondary fact: set every field to null.
 
 Write this fact as ONE declarative English sentence that can be understood without the article:
 - use full player names (first name and last name)
@@ -40,13 +40,13 @@ Then turn the same fact into one question-answer pair:
 - the question is in the past tense and contains the date, year or tournament edition, so that its answer never changes over time
 - the question does not contain the answer and is not a yes/no question
 - the answer is short and verifiable: a name, a number with its unit or currency, a place or a date
-- the answer is the same value as the object of the triple below
+- the answer is a single value, not a list, and it is exactly the same value as the object of the triple below
 
 Then write the same fact as a triple that could be stored in a table or a knowledge graph:
 - subject: the entity the fact is about (a player, a tournament edition, a tournament, an organisation)
 - relation: a short lowercase phrase in your own words (e.g. "winner", "total prize money", "ranking", "coach")
 - object: the value
-- qualifiers: extra details a knowledge graph would store with the fact (e.g. event, edition, rank, currency, point in time), or an empty object
+- qualifiers: extra details a knowledge graph would store with the fact, or an empty object; use only these snake_case keys when they apply: point_in_time, edition, event, location, currency, runner_up
 
 previous_value is the value this fact replaced if the article states it explicitly (e.g. the former world No. 1, the former coach, last year's prize money), otherwise null.
 
@@ -54,7 +54,7 @@ change_type is "one_time" if the value can never change later (e.g. the winner o
 
 date_basis is "article" if the event date is stated in the article content and "published" if you used the article date because the content gives no date.
 
-evidence is one sentence copied exactly from the article content that supports the answer.
+evidence is one sentence copied exactly from the article content that explicitly states the answer, or the news title if the content does not state it.
 
 You MUST NOT draw any inferences on your own based on the article content. If a detail is not in the article, leave it out. If the article does not report such a fact, set every field to null except thoughts and retrospective.
 
@@ -64,6 +64,7 @@ Good question: "Who won the 2025 Wimbledon men's singles title?"
 Bad question: "Who won the final described in the article?" (refers to the article)
 Bad question: "Did Jannik Sinner win the 2025 Wimbledon men's singles title?" (yes/no, contains the answer)
 Bad question: "Who is the current world No. 1?" (no date, the answer changes over time)
+Good question and triple for a ranking: "Who finished 2026 as the ATP year-end No. 1?" -> answer "Alexander Zverev", triple ("2026 ATP year-end No. 1", "player", "Alexander Zverev"); the answer and the object are always the same value
 
 You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
 Response Format:
@@ -87,7 +88,14 @@ Response Format:
 
 FACT_FIELDS = ["fact_type", "sentence", "question", "answer", "subject", "relation", "object", "change_type", "event_date", "date_basis", "evidence"]
 
-client = OpenAI(base_url=os.environ["EURECOM_LLM_URL"], api_key=os.environ["EURECOM_LLM_KEY"])
+
+class Rejected(ValueError):
+    def __init__(self, message, content):
+        super().__init__(message)
+        self.content = content
+
+
+client = OpenAI(base_url=os.environ["EURECOM_LLM_URL"], api_key=os.environ["EURECOM_LLM_KEY"], timeout=900, max_retries=0)
 MODEL = os.environ["EURECOM_LLM_MODEL"]
 
 
@@ -103,8 +111,11 @@ def clean(value):
     return str(value).strip()
 
 
+TYPOGRAPHY = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u00a0": " "})
+
+
 def normalize(text):
-    return re.sub(r"\s+", " ", text).strip().lower()
+    return re.sub(r"\s+", " ", text.translate(TYPOGRAPHY)).strip().lower()
 
 
 def validate(answer, record):
@@ -115,7 +126,7 @@ def validate(answer, record):
         **fields,
         "qualifiers": None,
         "previous_value": None,
-        "evidence_found": None,
+        "evidence_source": None,
         "retrospective": answer["retrospective"],
         "thoughts": answer.get("thoughts"),
     }
@@ -136,6 +147,10 @@ def validate(answer, record):
         raise ValueError(f"bad date_basis {fields['date_basis']}")
     if normalize(fields["answer"]) in normalize(fields["question"]):
         raise ValueError("answer leaked in question")
+    answer_value = normalize(fields["answer"])
+    object_value = normalize(fields["object"])
+    if answer_value not in object_value and object_value not in answer_value:
+        raise ValueError(f"answer {fields['answer']} differs from object {fields['object']}")
     qualifiers = answer.get("qualifiers")
     if not isinstance(qualifiers, dict):
         raise ValueError("qualifiers must be an object")
@@ -143,26 +158,34 @@ def validate(answer, record):
     result["relation"] = fields["relation"].lower()
     result["qualifiers"] = qualifiers
     result["previous_value"] = clean(answer.get("previous_value"))
-    result["evidence_found"] = normalize(fields["evidence"]) in normalize(record["text"])
+    evidence = normalize(fields["evidence"])
+    if evidence in normalize(record["text"]):
+        result["evidence_source"] = "text"
+    elif evidence in normalize(record["title"]):
+        result["evidence_source"] = "title"
     return result
 
 
-def generate(record):
+def generate(record, previous=None):
     prompt = USER_PROMPT.format(
         title=record["title"],
         source=record["source"],
         published=record["published"],
         content=record["text"],
     )
-    response = client.chat.completions.create(
-        model=MODEL,
-        temperature=0,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
-    )
-    return validate(parse_json(response.choices[0].message.content), record)
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
+    if previous is not None:
+        messages.append({"role": "assistant", "content": previous.content})
+        messages.append({"role": "user", "content": f"Your answer was rejected: {previous}. Fix this problem and return the corrected JSON only."})
+    response = client.chat.completions.create(model=MODEL, temperature=0, messages=messages)
+    content = response.choices[0].message.content
+    try:
+        return validate(parse_json(content), record)
+    except ValueError as error:
+        raise Rejected(str(error), content) from error
 
 
 def main():
@@ -176,10 +199,14 @@ def main():
         if record["id"] in done:
             continue
         result = None
+        previous = None
         for attempt in range(3):
             try:
-                result = generate(record)
+                result = generate(record, previous)
                 break
+            except Rejected as error:
+                print(f"{record['id']} attempt {attempt + 1} rejected: {error}")
+                previous = error
             except Exception as error:
                 print(f"{record['id']} attempt {attempt + 1} failed: {error}")
                 time.sleep(2)
@@ -209,7 +236,8 @@ def main():
     with_fact = [s for s in sentences if s["sentence"]]
     print(f"Saved {len(sentences)} entries to {OUTPUT}")
     print(f"With a sentence: {len(with_fact)} | retrospective: {sum(s['retrospective'] for s in with_fact)}")
-    print(f"Evidence found in article: {sum(bool(s['evidence_found']) for s in with_fact)}/{len(with_fact)}")
+    sources = [s["evidence_source"] for s in with_fact]
+    print(f"Evidence in text: {sources.count('text')} | in title: {sources.count('title')} | not found: {sources.count(None)}")
 
 
 if __name__ == "__main__":
