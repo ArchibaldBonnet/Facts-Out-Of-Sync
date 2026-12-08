@@ -1,111 +1,131 @@
 # Facts Out of Sync: Tracking Knowledge Freshness Across Text, Tables, and Knowledge Graphs
 
-This repository contains the source code, manually curated examples, and automated reproduction pipelines for the EURECOM semester project **"Facts out of Sync"** (supervised by Raphaël Troncy, Fanfu Wei, and Thibault Ehrhart).
+EURECOM semester project supervised by Raphaël Troncy, Fanfu Wei and Thibault Ehrhart.
 
-The goal of this project is to measure, categorize, and analyze asynchronous factual updates across three knowledge modalities within the professional tennis ecosystem:
-1. **Wikipedia Text** (unstructured prose in lead sections and tournament summaries)
-2. **Wikipedia Tables** (semi-structured infoboxes, brackets, and performance timelines)
-3. **Wikidata Knowledge Graph (KG)** (structured RDF claims, qualifiers, and truthy rank lifecycles)
+The project studies how a real-world fact (domain: professional tennis) propagates, with delays or inconsistencies, across three modalities:
+1. **Wikipedia text** (article prose)
+2. **Wikipedia tables** (infoboxes and other semi-structured tables)
+3. **Wikidata** (statements and their qualifiers)
+
+Each modality can be `UP_TO_DATE`, `STALE`, `EMPTY`, `INCORRECT` or `UNCERTAIN` for a given fact at a given time.
 
 ---
 
-## Repository Structure
+## Pipeline overview
+
+| Step | Goal | Status |
+| :--- | :--- | :---: |
+| **Step 1** | Collect official tennis news and turn each article into one fact card (sentence, QA pair, triple, date) | Done (manual check in progress) |
+| **Step 2** | Find the Wikipedia page and the Wikidata entity related to each fact card | Next |
+| **Step 3** | Select the related text passage, table/infobox row and Wikidata statement with its qualifiers | Planned |
+
+---
+
+## Repository structure
 
 ```text
 .
 ├── README.md
 ├── requirements.txt
+├── .env                          # LLM API credentials (not committed)
+├── prompts/
+│   └── step1/
+│       ├── triage_system.txt     # System prompt of triage_news.py
+│       ├── sentences_system.txt  # System prompt of generate_sentences.py
+│       └── sentences_user.txt    # User prompt of generate_sentences.py
 ├── data/
-│   └── asynchronous_knowledge_examples.md   # Curated examples (Ex 0 to Ex 10) with verified diff URLs and timelines
+│   ├── manual/
+│   │   └── asynchronous_examples.md     # 10 manually collected asynchronous update examples
+│   └── step1/
+│       ├── raw_news.json                # Collected news headlines
+│       ├── triaged_news.json            # Headlines with the LLM keep/reject decision
+│       ├── articles.json                # Full text of the kept articles
+│       ├── sentences.json               # One fact card per article
+│       └── manual_check_sample.csv      # Sample of fact cards to validate manually
 └── src/
-    └── reproduce_examples.py                # Automated MediaWiki API audit and update cycle calculation
+    ├── test_llm_connection.py           # Checks the EURECOM LLM API connection
+    ├── manual/
+    │   └── reproduce_examples.py        # Revision timestamps and delays of the manual examples
+    └── step1/
+        ├── collect_news.py
+        ├── triage_news.py
+        ├── fetch_articles.py
+        ├── generate_sentences.py
+        └── sample_manual_check.py
 ```
 
----
-
-## Current Progress (Snapshot at $t$)
-
-### 1. Manual Collection (`data/asynchronous_knowledge_examples.md`)
-We documented **11 asynchronous knowledge update examples** (1 baseline example + 10 diverse tennis ecosystem cases) spanning Grand Slam singles finals, tournament prize money, ATP/WTA world rankings, career title counts, player retirements, tournament venue relocations, Olympic gold medals, and sports awards:
-* **Example 0:** Wimbledon 2026 Men's Singles Final (Jannik Sinner) — *Baseline*
-* **Example 1:** Wimbledon 2024 Prize Money (£50 Million)
-* **Example 2:** 2024 French Open Men's Singles Final (Carlos Alcaraz)
-* **Example 3:** 2024 US Open Men's Singles Final (Jannik Sinner)
-* **Example 4:** 2025 Australian Open Men's Singles Final (Jannik Sinner)
-* **Example 5:** Carlos Alcaraz Career Titles Update at Indian Wells (*Schema gap on Wikidata*)
-* **Example 6:** Roger Federer's Retirement Announcement
-* **Example 7:** Aryna Sabalenka Reclaims WTA World No. 1
-* **Example 8:** Paris Masters Relocation to La Défense Arena
-* **Example 9:** Novak Djokovic Olympic Gold Medal (Paris 2024)
-* **Example 10:** Laureus World Sports Award for Sportsman of the Year (Rafael Nadal, 2021)
-
-### 2. Automatic Reproduction Pipeline (`src/reproduce_examples.py`)
-Given revision diff URLs from Wikipedia and Wikidata, the script queries the live **MediaWiki Action API** (`prop=revisions`) to:
-1. **Resolve Revision Identifiers:** Automatically normalizes heterogeneous diff URLs (`diff=prev`, `diff=next`, or explicit revision IDs) to identify the exact post-change revision $r_i$.
-2. **Fetch Parent-Child Snapshots:** Retrieves the full content of both the target revision $r_i$ and its immediate predecessor $r_{i-1}$ via `parentid`.
-3. **Extract Diff Evidence:** Uses `difflib.ndiff` on Wikitext to print newly added lines (`+ `) for Wikipedia Text/Tables, and parses Wikidata JSON `claims` dictionaries to identify modified property IDs (e.g., `P1346`, `P1352`, `P2121`, `P106`, `P115`, `P166`).
-4. **Compute Synchronization Statistics:** Calculates exact timestamps and outputs Min, Max, Mean, and Median update cycles across all modalities.
-
-> **Current Limitation:** The script currently extracts diff evidence (printing added lines and modified Wikidata claims in the terminal) and computes time delays from pre-identified revision URLs, but does not yet perform automated semantic verification to confirm whether the target fact is updated.
+Prompts are stored in `prompts/` as plain text files so they can be edited without touching the code. In `sentences_user.txt`, `{title}`, `{source}`, `{published}` and `{content}` are placeholders filled by Python, and literal braces are doubled (`{{ }}`).
 
 ---
 
-## Summary Statistics (Examples 1 to 10)
+## Step 1: from news to fact cards
 
-| Synchronization Metric | Min | Max | Median | Mean (Average) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Total Update Cycle** ($n=10$, First $\rightarrow$ Last) | 16 min (Ex 5) | 358d 07h 11m (Ex 1) | 3d 12h 16m | 85d 17h 28m |
-| **Total 3-Modality Cycle** ($n=9$, w/ KG) | 1h 51m (Ex 2) | 358d 07h 11m (Ex 1) | 5d 04h 04m | 95d 06h 02m |
-| **Wikipedia Internal Gap** ($\|t_{\text{Table}} - t_{\text{Text}}\|$, $n=10$) | 0 min (Ex 2, 4, 7) | 358d 07h 11m (Ex 1) | **2 min** | 53d 16h 09m |
-| **Table $\leftrightarrow$ KG Delay** ($\|t_{\text{KG}} - t_{\text{Table}}\|$, $n=9$) | 1h 51m (Ex 2) | 342d 01h 59m (Ex 1) | 5d 04h 04m | 93d 01h 21m |
-| **Text $\leftrightarrow$ KG Delay** ($\|t_{\text{KG}} - t_{\text{Text}}\|$, $n=9$) | 1h 32m (Ex 10) | 259d 05h 25m (Ex 4) | 5d 04h 03m | 37d 10h 05m |
+| Script | Input | Output | What it does |
+| :--- | :--- | :--- | :--- |
+| `collect_news.py` | – | `raw_news.json` | Queries Google News RSS for the 5 official sources (ATP, Australian Open, Roland Garros, US Open, Wimbledon), 2015–2026, with topic keywords (titles, prize money, rankings, retirements, coaches, venues, awards) |
+| `triage_news.py` | `raw_news.json` | `triaged_news.json` | The LLM reads headlines in batches of 50 and keeps those reporting a fact worth recording on Wikipedia/Wikidata (rejects previews, interviews, media pages, non-final results, retrospectives, round-ups, headlines without a named subject) |
+| `fetch_articles.py` | `triaged_news.json` | `articles.json` | Decodes the Google News link, downloads the page and extracts the full text with trafilatura (Playwright rendering as a fallback) |
+| `generate_sentences.py` | `articles.json` | `sentences.json` | The LLM extracts the single most important temporal fact of each article as a fact card; the card is validated in Python and sent back to the LLM with the error if it is invalid (max 3 attempts) |
+| `sample_manual_check.py` | `sentences.json` | `manual_check_sample.csv` | Draws a stratified sample (by source and period) of 110 fact cards for manual validation |
+
+### Fact card fields
+
+| Field | Meaning |
+| :--- | :--- |
+| `fact_type` | Short label of the kind of fact (e.g. tournament winner) |
+| `sentence` | One self-contained declarative sentence |
+| `question` / `answer` | Time-independent question and its short answer |
+| `subject` / `relation` / `object` | The fact as a triple (`object` = `answer`) |
+| `previous_value` | Replaced value, if stated in the article |
+| `event_date` / `date_basis` | Date of the event, taken from the article text or from the publication date |
+| `evidence` / `evidence_source` | Sentence of the article (or title) that states the answer |
+| `retrospective` | True if the article recalls a past event |
+
+### Current numbers
+
+| Stage | Count |
+| :--- | ---: |
+| Collected headlines | 10,725 |
+| Kept by triage | 1,365 |
+| Articles with full text | 978 (ATP 616, Australian Open 208, Roland Garros 152, Wimbledon 2) |
+| Fact cards with a fact | 854 |
+| Fact cards in the manual check sample | 110 |
+
+US Open and Wimbledon pages are rendered in JavaScript and protected against bots, so almost no full text could be extracted from them.
 
 ---
 
-## Event Status Taxonomy
+## Installation and usage
 
-To track factual evolution across the **four modal update stages** (Stage 0: Before first update $\rightarrow$ Stage 3: Third modal update), each modality is assigned one of five exact status labels:
-
-* **`UP_TO_DATE`**: Contains the correct fact for the requested time.
-* **`STALE`**: Presents a previously valid fact as if it were still current.
-* **`EMPTY`**: Does not contain the relevant fact.
-* **`INCORRECT`**: Contains a value that is invalid for any time (e.g., premature edits or vandalism reverted shortly after).
-* **`UNCERTAIN`**: Available evidence cannot justify a reliable diagnosis.
-
-### Example — 4-Stage Modal Evolution (Wimbledon 2026 Men's Singles: Jannik Sinner)
-
-| Stage | Timestamp (UTC) | Text | Table | KG |
-| :--- | :---: | :---: | :---: | :---: |
-| **0 — Before first update** | Before 18:56 | `EMPTY` | `EMPTY` | `EMPTY` |
-| **1 — First modal update** | 18:57 | `EMPTY` | `UP_TO_DATE` | `EMPTY` |
-| **2 — Second modal update** | 19:01 | `UP_TO_DATE` | `UP_TO_DATE` | `EMPTY` |
-| **3 — Third modal update** | 19:13 | `UP_TO_DATE` | `UP_TO_DATE` | `UP_TO_DATE` |
-
----
-
-## Installation & Usage
-
-### Prerequisites
-* Python 3.8+
-* `requests`
-
-### Setup
 ```bash
 git clone https://github.com/ArchibaldBonnet/Facts-Out-Of-Sync
 cd Facts-Out-Of-Sync
 pip install -r requirements.txt
+playwright install chromium
 ```
 
-### Run the Audit & Statistics Script
+Create a `.env` file:
+
+```text
+EURECOM_LLM_URL=...
+EURECOM_LLM_KEY=...
+EURECOM_LLM_MODEL=...
+```
+
+Run step 1 in order (an optional number argument limits the number of items processed; checkpoints allow resuming):
+
 ```bash
-python src/Automatic.py
+python src/step1/collect_news.py
+python src/step1/triage_news.py
+python src/step1/fetch_articles.py
+python src/step1/generate_sentences.py
+python src/step1/sample_manual_check.py
 ```
 
 ---
 
-## Next Steps (Roadmap)
+## Next steps
 
-- [ ] **Event Status Labeling & 4-Stage Reproduction:** Assign `UP_TO_DATE`, `STALE`, `EMPTY`, `INCORRECT`, and `UNCERTAIN` across all annotated examples (with $\ge 3$ examples per status label) and categorize events by year.
-- [ ] **Event Triples & Information Placement Patterns:** Formalize triple templates (e.g., `(player_name, win, tournament_name)`) and structural placement patterns across tennis competitions (ATP, Australian Open, Roland Garros, Wimbledon, US Open).
-- [ ] **100 Tennis News Dataset:** Build a benchmark of 100 official tennis news releases mapping `news_title` $\rightarrow$ `(triples, timestamp)`.
-- [ ] **Automated Target Fact Verification:** Upgrade the reproduction pipeline (leveraging `wd-provenance` and pattern matching/LLM filtering) to automatically verify target values and classify the 4-stage event statuses.
+- [ ] Manually validate tens fact cards in `manual_check_sample.csv`
+- [ ] **Step 2:** search the web for `question + wikipedia`, keep the top 3 pages, let the LLM choose the most relevant Wikipedia page, then find its Wikidata entity
+- [ ] **Step 3:** select the text passage, the table/infobox row and the Wikidata statement with its qualifiers, following the JSON schema `2026-0001.json`

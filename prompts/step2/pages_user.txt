@@ -1,0 +1,21 @@
+FACT SENTENCE: {sentence}
+QUESTION: {question}
+ANSWER: {answer}
+TRIPLE: ({subject}, {relation}, {object})
+EVENT DATE: {event_date}
+
+{candidates}
+
+The candidates above are the first English Wikipedia pages returned by a web search for the question. Choose the ONE page whose text or infobox is the most likely to state this fact, so that the fact can be checked against the page later.
+- Prefer the most specific page about the subject of the triple: for example the page of the tournament edition and event (e.g. "2017 Miami Open – Men's singles") rather than the page of the tournament in general, or the page of the player for a fact about the player (retirement, coach, ranking reached, award).
+- A page about a different edition, a different event (e.g. women's instead of men's singles, doubles instead of singles) or a different person does not qualify.
+- If no candidate qualifies, set choice to null.
+- Judge only from the titles and introductions given; never use your own knowledge to propose a page that is not in the list.
+
+You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
+Response Format:
+{{
+    "thoughts": "Concise justification of the choice.",
+    "choice": 1
+}}
+choice is the number of the chosen candidate, or null.

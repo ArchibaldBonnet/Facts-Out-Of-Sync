@@ -14,8 +14,8 @@ SEED = 42
 COLUMNS = [
     "id", "source", "published", "url", "title",
     "fact_type", "sentence", "question", "answer",
-    "subject", "relation", "object", "qualifiers", "previous_value",
-    "change_type", "event_date", "date_basis", "evidence_source", "evidence",
+    "subject", "relation", "object", "previous_value",
+    "event_date", "date_basis", "evidence_source", "evidence",
     "manual_check", "reject_reason", "comment",
 ]
 
@@ -63,7 +63,6 @@ def main():
         for card in sample:
             writer.writerow({
                 **card,
-                "qualifiers": json.dumps(card["qualifiers"], ensure_ascii=False),
                 "manual_check": "",
                 "reject_reason": "",
                 "comment": "",

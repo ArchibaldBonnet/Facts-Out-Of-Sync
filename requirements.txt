@@ -4,3 +4,4 @@ openai
 googlenewsdecoder
 trafilatura
 playwright
+ddgs

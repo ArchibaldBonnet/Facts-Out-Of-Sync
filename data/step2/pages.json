@@ -1,0 +1,273 @@
+[
+  {
+    "id": "NEWS-0005",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/alcaraz-pif-atp-rankings-23-november-2026",
+    "published": "2026-11-23",
+    "sentence": "Carlos Alcaraz won the 2026 Nitto ATP Finals men's singles title in Turin, defeating Alexander Zverev in the championship match on 22 November 2026 to claim his first triumph at the year-end event.",
+    "question": "Who won the 2026 Nitto ATP Finals men's singles title?",
+    "answer": "Carlos Alcaraz",
+    "subject": "2026 Nitto ATP Finals men's singles",
+    "relation": "winner",
+    "object": "Carlos Alcaraz",
+    "event_date": "2026-11-22",
+    "query": "Who won the 2026 Nitto ATP Finals men's singles title? wikipedia",
+    "candidates": [],
+    "choice": null,
+    "thoughts": null,
+    "wikipedia_title": null,
+    "wikipedia_url": null,
+    "wikidata_id": null,
+    "wikidata_url": null
+  },
+  {
+    "id": "NEWS-0006",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/year-end-pif-atp-rankings-2026-release",
+    "published": "2026-11-23",
+    "sentence": "Alexander Zverev finished as the ATP Year-End No. 1 in the 2026 PIF ATP Rankings, becoming the first German to finish a season as year-end No. 1.",
+    "question": "Who finished the 2026 ATP season as the year-end world No. 1?",
+    "answer": "Alexander Zverev",
+    "subject": "2026 ATP year-end No. 1",
+    "relation": "player",
+    "object": "Alexander Zverev",
+    "event_date": "2026-11-23",
+    "query": "Who finished the 2026 ATP season as the year-end world No. 1? wikipedia",
+    "candidates": [
+      {
+        "title": "List of ATP number 1 ranked singles tennis players",
+        "url": "https://en.wikipedia.org/wiki/List_of_ATP_number_1_ranked_singles_tennis_players",
+        "wikidata_id": "Q583537"
+      },
+      {
+        "title": "2026 Alexander Zverev tennis season",
+        "url": "https://en.wikipedia.org/wiki/2026_Alexander_Zverev_tennis_season",
+        "wikidata_id": "Q140390095"
+      }
+    ],
+    "choice": 1,
+    "thoughts": "The triple's subject is the '2026 ATP year-end No. 1' designation, i.e., which player finished the season at the top of the rankings. The 'List of ATP number 1 ranked singles tennis players' page explicitly covers year-end No. 1 players (its introduction notes 20 players have been year-end No. 1), so it would contain the year-by-year record including 2026 and would allow verification that Alexander Zverev was the year-end No. 1 and the first German to achieve it. The season page focuses on Zverev's tournament results and weeks at No. 1 rather than the year-end No. 1 designation itself.",
+    "wikipedia_title": "List of ATP number 1 ranked singles tennis players",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/List_of_ATP_number_1_ranked_singles_tennis_players",
+    "wikidata_id": "Q583537",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q583537"
+  },
+  {
+    "id": "NEWS-0015",
+    "source": "Roland Garros",
+    "url": "https://www.rolandgarros.com/en-us/article/atp-finals-carlos-alcaraz-first-title-success-alexander-zverev",
+    "published": "2026-11-23",
+    "sentence": "Carlos Alcaraz won the 2026 ATP Finals men's singles title in Turin.",
+    "question": "Who won the 2026 ATP Finals men's singles title in Turin?",
+    "answer": "Carlos Alcaraz",
+    "subject": "2026 ATP Finals",
+    "relation": "men's singles winner",
+    "object": "Carlos Alcaraz",
+    "event_date": "2026-11-23",
+    "query": "Who won the 2026 ATP Finals men's singles title in Turin? wikipedia",
+    "candidates": [],
+    "choice": null,
+    "thoughts": null,
+    "wikipedia_title": null,
+    "wikipedia_url": null,
+    "wikidata_id": null,
+    "wikidata_url": null
+  },
+  {
+    "id": "NEWS-0017",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/alcaraz-zverev-nitto-atp-finals-2026-sunday",
+    "published": "2026-11-22",
+    "sentence": "On 22 November 2026 in Turin, Carlos Alcaraz won the 2026 Nitto ATP Finals men's singles title, his first at the year-end championship, by defeating Alexander Zverev 6-2, 7-6(7) in the final.",
+    "question": "Who won the 2026 Nitto ATP Finals men's singles title?",
+    "answer": "Carlos Alcaraz",
+    "subject": "2026 Nitto ATP Finals",
+    "relation": "winner",
+    "object": "Carlos Alcaraz",
+    "event_date": "2026-11-22",
+    "query": "Who won the 2026 Nitto ATP Finals men's singles title? wikipedia",
+    "candidates": [],
+    "choice": null,
+    "thoughts": null,
+    "wikipedia_title": null,
+    "wikipedia_url": null,
+    "wikidata_id": null,
+    "wikidata_url": null
+  },
+  {
+    "id": "NEWS-0018",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/alcaraz-nitto-atp-finals-2026-big-titles",
+    "published": "2026-11-22",
+    "sentence": "Carlos Alcaraz won the 2026 Nitto ATP Finals men's singles title, defeating Alexander Zverev in the final on 22 November 2026 in Turin, Italy.",
+    "question": "Who won the 2026 Nitto ATP Finals men's singles title?",
+    "answer": "Carlos Alcaraz",
+    "subject": "2026 Nitto ATP Finals",
+    "relation": "winner",
+    "object": "Carlos Alcaraz",
+    "event_date": "2026-11-22",
+    "query": "Who won the 2026 Nitto ATP Finals men's singles title? wikipedia",
+    "candidates": [
+      {
+        "title": "2026 ATP Finals – Singles",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Singles",
+        "wikidata_id": "Q142092565"
+      },
+      {
+        "title": "2026 ATP Finals",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals",
+        "wikidata_id": "Q137187241"
+      }
+    ],
+    "choice": 1,
+    "thoughts": "The fact concerns the men's singles title at the 2026 ATP Finals. Candidate 1, '2026 ATP Finals – Singles', is the most specific page for this event and its introduction directly states that Carlos Alcaraz defeated Alexander Zverev in the final to win the men's singles title in Turin, matching the fact exactly. Candidate 2 is the general tournament page, which is less specific than the singles event page.",
+    "wikipedia_title": "2026 ATP Finals – Singles",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Singles",
+    "wikidata_id": "Q142092565",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q142092565"
+  },
+  {
+    "id": "NEWS-0019",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/arevalo-pavic-arribage-olivetti-nitto-atp-finals-2026-doubles-final",
+    "published": "2026-11-22",
+    "sentence": "Theo Arribage and Albano Olivetti won the 2026 Nitto ATP Finals men's doubles title on 22 November 2026, defeating Marcelo Arevalo and Mate Pavic 3-6, 7-6(2), 10-6 at the Inalpi Arena.",
+    "question": "Who won the 2026 Nitto ATP Finals men's doubles title?",
+    "answer": "Theo Arribage and Albano Olivetti",
+    "subject": "2026 Nitto ATP Finals men's doubles",
+    "relation": "winner",
+    "object": "Theo Arribage and Albano Olivetti",
+    "event_date": "2026-11-22",
+    "query": "Who won the 2026 Nitto ATP Finals men's doubles title? wikipedia",
+    "candidates": [
+      {
+        "title": "2026 ATP Finals – Doubles",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Doubles",
+        "wikidata_id": "Q142093183"
+      },
+      {
+        "title": "2026 ATP Finals",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals",
+        "wikidata_id": "Q137187241"
+      }
+    ],
+    "choice": 1,
+    "thoughts": "The fact concerns the winner of the 2026 ATP Finals men's doubles title. Candidate 1, '2026 ATP Finals – Doubles', is the most specific page for this event, and its introduction directly states that Théo Arribagé and Albano Olivetti defeated Marcelo Arévalo and Mate Pavić 3–6, 7–6(7–2), [10–6] to win the doubles title. Candidate 2 is the general tournament page and is less specific.",
+    "wikipedia_title": "2026 ATP Finals – Doubles",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Doubles",
+    "wikidata_id": "Q142093183",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q142093183"
+  },
+  {
+    "id": "NEWS-0022",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/nitto-atp-finals-2026-results",
+    "published": "2026-11-22",
+    "sentence": "On 22 November 2026, Carlos Alcaraz defeated Alexander Zverev 6-2, 7-6(7) to win the 2026 Nitto ATP Finals men's singles title, his first Nitto ATP Finals trophy.",
+    "question": "Who won the 2026 Nitto ATP Finals men's singles title?",
+    "answer": "Carlos Alcaraz",
+    "subject": "2026 Nitto ATP Finals men's singles",
+    "relation": "winner",
+    "object": "Carlos Alcaraz",
+    "event_date": "2026-11-22",
+    "query": "Who won the 2026 Nitto ATP Finals men's singles title? wikipedia",
+    "candidates": [
+      {
+        "title": "2026 ATP Finals – Singles",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Singles",
+        "wikidata_id": "Q142092565"
+      },
+      {
+        "title": "2026 ATP Finals",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals",
+        "wikidata_id": "Q137187241"
+      }
+    ],
+    "choice": 1,
+    "thoughts": "The fact concerns the winner of the 2026 ATP Finals men's singles event. Candidate 1 ('2026 ATP Finals – Singles') is the dedicated page for that specific event, and its introduction directly states that Carlos Alcaraz defeated Alexander Zverev 6–2, 7–6(9–7) to win the men's singles title, matching the fact exactly. Candidate 2 is the general tournament page covering both singles and doubles, which is less specific.",
+    "wikipedia_title": "2026 ATP Finals – Singles",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Singles",
+    "wikidata_id": "Q142092565",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q142092565"
+  },
+  {
+    "id": "NEWS-0048",
+    "source": "Australian Open",
+    "url": "https://ausopen.com/articles/news/alcaraz-bookends-brilliant-season-first-atp-finals-crown",
+    "published": "2026-11-22",
+    "sentence": "Carlos Alcaraz won the 2026 ATP Finals men's singles title in Turin, defeating Alexander Zverev 6-2 7-6(7) in the final on 22 November 2026.",
+    "question": "Who won the 2026 ATP Finals men's singles title?",
+    "answer": "Carlos Alcaraz",
+    "subject": "2026 ATP Finals men's singles",
+    "relation": "winner",
+    "object": "Carlos Alcaraz",
+    "event_date": "2026-11-22",
+    "query": "Who won the 2026 ATP Finals men's singles title? wikipedia",
+    "candidates": [
+      {
+        "title": "2026 ATP Finals – Singles",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Singles",
+        "wikidata_id": "Q142092565"
+      },
+      {
+        "title": "2026 ATP Finals",
+        "url": "https://en.wikipedia.org/wiki/2026_ATP_Finals",
+        "wikidata_id": "Q137187241"
+      }
+    ],
+    "choice": 1,
+    "thoughts": "The fact concerns the winner of the 2026 ATP Finals men's singles event. Candidate 1, '2026 ATP Finals – Singles', is the dedicated page for that specific event and its introduction directly states that Carlos Alcaraz defeated Alexander Zverev 6–2, 7–6(9–7) to win the men's singles title, matching the fact exactly. Candidate 2 is the general tournament page, which is less specific than the singles event page.",
+    "wikipedia_title": "2026 ATP Finals – Singles",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/2026_ATP_Finals_–_Singles",
+    "wikidata_id": "Q142092565",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q142092565"
+  },
+  {
+    "id": "NEWS-0071",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/atp-unveils-next-phase-of-onevision-november-2026",
+    "published": "2026-11-20",
+    "sentence": "On 20 November 2026, ATP Ventures was unanimously approved by the ATP Board and the shareholders of ATP Media.",
+    "question": "Which entity was unanimously approved by the ATP Board and the shareholders of ATP Media in November 2026?",
+    "answer": "ATP Ventures",
+    "subject": "ATP Board and shareholders of ATP Media",
+    "relation": "unanimously approved",
+    "object": "ATP Ventures",
+    "event_date": "2026-11-20",
+    "query": "Which entity was unanimously approved by the ATP Board and the shareholders of ATP Media in November 2026? wikipedia",
+    "candidates": [],
+    "choice": null,
+    "thoughts": null,
+    "wikipedia_title": null,
+    "wikipedia_url": null,
+    "wikidata_id": null,
+    "wikidata_url": null
+  },
+  {
+    "id": "NEWS-0115",
+    "source": "ATP",
+    "url": "https://www.atptour.com/en/news/jodar-nitto-atp-finals-2026-top-10-trophy",
+    "published": "2026-11-18",
+    "sentence": "Rafael Jodar reached a career-high of World No. 10 in the PIF ATP Rankings on 2 November 2026.",
+    "question": "What career-high ranking did Rafael Jodar reach in the PIF ATP Rankings on 2 November 2026?",
+    "answer": "World No. 10",
+    "subject": "Rafael Jodar",
+    "relation": "career-high ranking",
+    "object": "World No. 10",
+    "event_date": "2026-11-02",
+    "query": "What career-high ranking did Rafael Jodar reach in the PIF ATP Rankings on 2 November 2026? wikipedia",
+    "candidates": [
+      {
+        "title": "Rafael Jódar",
+        "url": "https://en.wikipedia.org/wiki/Rafael_Jódar",
+        "wikidata_id": "Q130255645"
+      }
+    ],
+    "choice": 1,
+    "thoughts": "The fact concerns Rafael Jódar's career-high ATP ranking of World No. 10 achieved on 2 November 2026. The candidate page 'Rafael Jódar' is the player's own page, and its introduction explicitly states he has a career-high ranking of world No. 10 achieved on 2 November 2026, matching the fact exactly.",
+    "wikipedia_title": "Rafael Jódar",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Rafael_Jódar",
+    "wikidata_id": "Q130255645",
+    "wikidata_url": "https://www.wikidata.org/wiki/Q130255645"
+  }
+]

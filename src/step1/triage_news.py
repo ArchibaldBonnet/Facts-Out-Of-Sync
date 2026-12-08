@@ -16,23 +16,8 @@ CHECKPOINT = DATA / "triage_checkpoint.json"
 BATCH_SIZE = 50
 REJECT_REASONS = {"no_fact", "media_or_stats_page", "retrospective", "roundup", "no_named_subject", "intermediate_result"}
 
-SYSTEM_PROMPT = """You screen tennis news headlines to build a dataset of factual updates.
-For each numbered headline, decide whether it reports a concrete, verifiable fact about the real world that is WORTHY of being recorded on Wikipedia or Wikidata, i.e. a fact that would require updating an encyclopedia article, an infobox or a knowledge graph once it happens.
-You decide yourself which kinds of facts qualify: do not limit yourself to a predefined list.
-
-Always set keep to false, with the matching reject_reason, in these cases:
-- no_fact: interviews, quotes and reactions, previews, predictions, opinions, schedules, tickets, promotions, and facts that have not happened yet (races still in progress, announcements of what someone is "set to", "could" or "eyes" doing)
-- media_or_stats_page: the headline points to a video, photo gallery, highlights, best shots, press conference, live score or match tracker, head-to-head page, statistics page or player profile page, even if it mentions a result
-- intermediate_result: a match result that is not the final outcome of a tournament or event (group or round-robin matches, early rounds, quarter-finals, semi-finals, reaching or advancing to the final, booking a spot); only a title won or a final won counts as a result to keep
-- retrospective: the headline recalls a past event instead of reporting news (flashback, throwback, anniversary, "on this day", "years ago", history series, best-of lists, year-in-review recaps)
-- roundup: the headline gathers several unrelated facts about different players or tournaments (weekly wraps, round-ups, "X wins A, Y claims B")
-- no_named_subject: the headline does not name the specific player, team, tournament or award the fact is about
-
-If none of these cases applies and you are unsure whether the fact is worthy, keep the headline: the full article will be checked later.
-When keep is true, give fact_type: a short label in your own words (2 to 4 words) describing the kind of fact, and set reject_reason to null.
-When keep is false, set fact_type to null.
-Return only JSON: {"results": [{"id": 1, "keep": true, "fact_type": "...", "reject_reason": null}, ...]}
-with exactly one entry per headline, using the same numbers."""
+PROMPTS = Path(__file__).resolve().parents[2] / "prompts" / "step1"
+SYSTEM_PROMPT = (PROMPTS / "triage_system.txt").read_text(encoding="utf-8").strip()
 
 client = OpenAI(base_url=os.environ["EURECOM_LLM_URL"], api_key=os.environ["EURECOM_LLM_KEY"])
 MODEL = os.environ["EURECOM_LLM_MODEL"]
