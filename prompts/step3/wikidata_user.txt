@@ -1,0 +1,24 @@
+FACT SENTENCE: {sentence}
+TRIPLE: ({subject}, {relation}, {object})
+EVENT DATE: {event_date}
+WIKIDATA ENTITY: {qid} ({label})
+
+Below are the statements of one revision of this entity, one per line, in the form: property (label) = value (label) [rank] {{qualifier = value; ...}}.
+
+{statements}
+
+1. Decide whether one of these statements expresses exactly this fact: the same relation and the same value, for the same edition, event and date (use the qualifiers, such as point in time, to check the date when they are present).
+- If yes, give its property identifier and its value exactly as written before the parentheses (for example "P1346" and "Q54812588", or "+3237670" for a quantity).
+- If several statements match, choose the one whose qualifiers fit the event date best.
+- If no statement expresses the fact, set present to false and property and value to null.
+2. List in other_statements every statement that gives a DIFFERENT value for the same relation, edition, event and date (for example the same property with another player, another amount, "somevalue" or "novalue"), with its property identifier and value written the same way. Leave the list empty if there is none.
+
+You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
+Response Format:
+{{
+    "thoughts": "Concise justification.",
+    "present": true,
+    "property": "P1346",
+    "value": "Q54812588",
+    "other_statements": [{{"property": "P2121", "value": "+53550000"}}]
+}}

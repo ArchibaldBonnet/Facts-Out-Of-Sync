@@ -1,0 +1,29 @@
+FACT SENTENCE: {sentence}
+TRIPLE: ({subject}, {relation}, {object})
+EVENT DATE: {event_date}
+WIKIPEDIA PAGE: {title}
+
+Below is an excerpt of the wikitext of one revision of this page. Each line starts with its line number in brackets.
+
+{excerpt}
+
+Find every line of this excerpt that gives a value for the same subject and the same relation as the fact, for the same edition, event and date, wherever it is: prose, wikitable, tournament bracket, infobox, list, image caption or any other part of the page. Include the lines whose value differs from the fact (for example an older value, a different amount or a different player), not only the lines that agree with it.
+- In brackets the winner is usually written in bold (between ''' marks); a player listed only as a participant or finalist gives no value for a winner.
+- A value for another year, another edition or another event concerns a different subject: leave it out.
+- For each such line give:
+  - line: its line number;
+  - anchor: the shortest exact substring of that line that states the relation with its value, copied character for character, without the line number (for example "champ = {{{{flagicon|ESP}}}} [[Carlos Alcaraz]]" in an infobox, "'''{{{{flagicon|ESP}}}} [[Carlos Alcaraz]]'''" in a bracket row, or "[[Carlos Alcaraz]] defeated [[Alexander Zverev]] in the final" in prose);
+  - value: the value as written in the line, copied character for character; it must be part of the anchor (for example "[[Carlos Alcaraz]]" or "£53,550,000");
+  - matches_fact: true if this value means the same as the fact's value ({object}) despite a different format (for example "£53.5 million" and "£53,500,000", or "[[Iga Świątek]]" and "Iga Swiatek"), false otherwise.
+- Do not classify the lines as text or table; only locate them.
+- If no line gives a value for this subject and relation, return an empty list.
+
+You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
+Response Format:
+{{
+    "thoughts": "Concise justification.",
+    "mentions": [
+        {{"line": 12, "anchor": "exact substring", "value": "exact value", "matches_fact": true}},
+        {{"line": 1, "anchor": "exact substring", "value": "exact value", "matches_fact": false}}
+    ]
+}}

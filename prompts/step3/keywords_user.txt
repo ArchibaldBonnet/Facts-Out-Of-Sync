@@ -1,0 +1,13 @@
+FACT SENTENCE: {sentence}
+TRIPLE: ({subject}, {relation}, {object})
+
+List the words and short phrases that an English Wikipedia article could use to state this RELATION, in prose, as a table header or as an infobox field name, whatever the value written. For example, for a total prize money: "prize money", "purse", "prize pool", "total prize", "prize_money"; for a tournament winner: "champion", "won the title", "champ", "defeated"; for a ranking: "ranking", "world No.", "career-high", "highestsinglesranking"; for a coach: "coach", "coached by", "head coach".
+- Give between 3 and 10 terms, each of 1 to 3 words.
+- Do not include the value of the fact ({object}), the subject's name or any date.
+- Prefer terms specific to this relation over generic words such as "tennis", "tournament", "player" or "season".
+
+You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
+Response Format:
+{{
+    "keywords": ["term 1", "term 2", "term 3"]
+}}

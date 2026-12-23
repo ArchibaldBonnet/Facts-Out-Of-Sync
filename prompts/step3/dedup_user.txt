@@ -1,0 +1,15 @@
+The statements below were extracted from different news articles. They all concern the same Wikipedia page ({page}) and the same value, and their event dates are close.
+
+{facts}
+
+Group the statements that express the SAME real-world fact: the same subject, the same relation and the same value, for the same edition, event or ranking date. Different wording, extra details (score, venue, records) or an event date that differs by a few days because of the publication date do not make two statements different facts.
+Statements are DIFFERENT facts when the relation differs (for example winning a tournament and reaching world No. 1), when the award or category differs (for example Fans' Favourite and Most Improved Player), or when they refer to different editions or ranking moments (for example becoming No. 1 and finishing the year as No. 1).
+
+Every statement number must appear in exactly one group; a statement with no duplicate forms a group on its own.
+
+You should only respond in JSON format as described below and ensure the response can be parsed by Python json.loads.
+Response Format:
+{{
+    "thoughts": "Concise justification.",
+    "clusters": [[1, 2, 4], [3]]
+}}
